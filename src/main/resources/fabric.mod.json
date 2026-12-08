@@ -27,7 +27,8 @@
   },
   "mixins": [
     "citresewn.mixins.json",
-    "citresewn-defaults.mixins.json"
+    "citresewn-defaults.mixins.json",
+    "citresewn-broken-paths.mixins.json"
   ],
   "depends": {
     "fabric-api": "*",
