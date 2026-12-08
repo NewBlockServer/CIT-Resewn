@@ -2,7 +2,7 @@ package top.newblock.citresewn.defaults.cit.types;
 
 import top.newblock.citresewn.fletchingtable.api.Entrypoint;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -132,7 +132,7 @@ public class TypeEnchantment extends CITType {
 
     public RenderType getArmorGlintLayer() {
         if (this.armorGlintLayer == null) {
-            RenderSetup.RenderSetupBuilder builder = RenderSetup.builder(RenderPipelines.GLINT)
+            RenderSetup.RenderSetupBuilder builder = RenderSetup.nonOitBuilder(RenderPipelines.GLINT)
                     .withTexture("Sampler0", this.texture)
                     .setTextureTransform(getArmorTextureTransform())
                     .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
@@ -150,13 +150,16 @@ public class TypeEnchantment extends CITType {
      * are now the GLINT pipeline over the custom texture; they are kept as separate cached
      * types only to preserve their distinct names.
      * <p>
+     * 26.4 replaced {@code RenderSetup.builder(RenderPipeline)} with an OitStage-aware
+     * pipeline provider and added {@code nonOitBuilder(RenderPipeline)}. The custom glint layer
+     * uses {@code nonOitBuilder(RenderPipelines.GLINT)} so it is never routed to an OIT stage,
+     * which would throw for a render type that has no OIT pipeline set.
+     * <p>
      * {@code withForcedSolidModelPhase()} mirrors what vanilla does for its own plain-GLINT
-     * render types ({@code trimmed_armor_glint}, {@code patterned_shield_glint}): GLINT blends,
-     * and without this a submit can be routed to an OIT stage, which throws for a render type
-     * that has no OIT pipeline set.
+     * render types ({@code trimmed_armor_glint}, {@code patterned_shield_glint}).
      */
     private RenderType createItemGlintLayer(String kind) {
-        RenderSetup.RenderSetupBuilder builder = RenderSetup.builder(RenderPipelines.GLINT)
+        RenderSetup.RenderSetupBuilder builder = RenderSetup.nonOitBuilder(RenderPipelines.GLINT)
                 .withTexture("Sampler0", this.texture)
                 .setTextureTransform(getItemTextureTransform())
                 .withForcedSolidModelPhase();
