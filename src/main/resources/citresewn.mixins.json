@@ -9,11 +9,7 @@
     "AtlasPreparationMixin",
     "ChatScreenMixin",
     "ModelLoaderMixin",
-    "ResourceFinderMixin",
-    "broken_paths.AbstractFileResourcePackMixin",
-    "broken_paths.IdentifierMixin",
-    "broken_paths.ReloadableResourceManagerImplMixin",
-    "broken_paths.ResourcePackCompatibilityMixin"
+    "ResourceFinderMixin"
   ],
   "injectors": {
     "defaultRequire": 1
