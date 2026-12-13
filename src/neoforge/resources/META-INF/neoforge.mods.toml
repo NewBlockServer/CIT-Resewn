@@ -1,0 +1,47 @@
+modLoader = "javafml"
+loaderVersion = "[3,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/NewBlockServer/CIT-Resewn/issues"
+
+[[mods]]
+modId = "citresewn"
+version = "${mod_version}"
+displayName = "CIT Resewn"
+authors = "NewBlockTeam, SHsuperCM"
+description = '''
+CIT (Custom Item Textures) implementation for NeoForge.
+'''
+iconFile = "assets/citresewn/logo.png"
+displayURL = "https://newblock.top/"
+# Only load on the client, this mod is client-side rendering only.
+displayTest = "IGNORE_ALL_VERSION"
+
+[[mixins]]
+config = "citresewn.mixins.json"
+
+[[mixins]]
+config = "citresewn-defaults.mixins.json"
+
+[[mixins]]
+config = "citresewn-broken-paths.mixins.json"
+
+[[dependencies.citresewn]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.4.0.0-beta,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.citresewn]]
+modId = "minecraft"
+type = "required"
+versionRange = "${mod_target_mc_nf}"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.citresewn]]
+modId = "cloth_config"
+type = "optional"
+versionRange = "*"
+ordering = "NONE"
+side = "CLIENT"

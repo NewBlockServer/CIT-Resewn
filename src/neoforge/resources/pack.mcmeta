@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "description": "CIT Resewn resources",
+    "min_format": 129,
+    "max_format": [
+      129,
+      0
+    ]
+  }
+}

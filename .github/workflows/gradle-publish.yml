@@ -38,7 +38,7 @@ jobs:
       - name: 构建
         run: |
           chmod +x gradlew
-          ./gradlew build
+          ./gradlew build :neoforge:build
 
       # 版本号从构建产物里读，而不是再解析一遍 gradle.properties：
       # 这样 tag 永远等于 jar 里实际写着的版本，不会和 build.gradle 的
@@ -85,7 +85,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: citresewn-${{ steps.ver.outputs.version }}
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            neoforge/build/libs/*.jar
           if-no-files-found: error
 
       # push / 手动触发 -> 生成带版本号的预发布 Release
@@ -112,7 +114,9 @@ jobs:
             自动构建产物，非正式发布。
           draft: false
           prerelease: true
-          files: build/libs/*.jar
+          files: |
+            build/libs/*.jar
+            neoforge/build/libs/*.jar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -122,6 +126,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.release.tag_name }}
-          files: build/libs/*.jar
+          files: |
+            build/libs/*.jar
+            neoforge/build/libs/*.jar
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

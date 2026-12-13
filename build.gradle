@@ -3,6 +3,13 @@ plugins.apply 'net.fabricmc.fabric-loom'
 version = "${property('mod.version')}+${property('minecraft_version')}"
 group = 'top.newblock.citresewn'
 
+sourceSets {
+    main {
+        java.srcDirs = ['src/common/java', 'src/fabric/java']
+        resources.srcDirs = ['src/common/resources', 'src/fabric/resources']
+    }
+}
+
 repositories {
     maven { url 'https://maven.terraformersmc.com/releases/' }
     maven { url 'https://maven.shedaniel.me/' }
