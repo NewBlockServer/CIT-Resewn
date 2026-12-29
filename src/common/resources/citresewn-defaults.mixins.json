@@ -18,6 +18,7 @@
     "types.item.ItemAssetsLoaderMixin",
     "types.item.ItemModelManagerMixin",
     "types.item.ItemStackMixin",
+    "types.item.PatchedDataComponentMapMixin",
     "types.item.SelectItemModelMixin"
   ],
   "injectors": {

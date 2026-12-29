@@ -7,10 +7,15 @@ import top.newblock.citresewn.defaults.cit.types.TypeArmor;
 
 @Mixin(ItemStack.class)
 public class ItemStackMixin implements TypeArmor.CITCacheArmor {
-    private final CITCache.Single<TypeArmor> citresewn$cacheTypeArmor = new CITCache.Single<>(TypeArmor.CONTAINER::getRealTimeCIT);
+    private CITCache.Single<TypeArmor> citresewn$cacheTypeArmor;
 
     @Override
     public CITCache.Single<TypeArmor> citresewn$getCacheTypeArmor() {
-        return this.citresewn$cacheTypeArmor;
+        CITCache.Single<TypeArmor> cache = this.citresewn$cacheTypeArmor;
+        if (cache == null) {
+            cache = new CITCache.Single<>(TypeArmor.REALTIME_SUPPLIER);
+            this.citresewn$cacheTypeArmor = cache;
+        }
+        return cache;
     }
 }

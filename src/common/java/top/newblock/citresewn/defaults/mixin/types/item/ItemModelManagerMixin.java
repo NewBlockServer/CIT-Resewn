@@ -16,11 +16,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.newblock.citresewn.cit.CIT;
-import top.newblock.citresewn.cit.CITContext;
 import top.newblock.citresewn.defaults.cit.types.TypeEnchantment;
 import top.newblock.citresewn.defaults.cit.types.TypeItem;
 
 import java.lang.reflect.Method;
+import java.util.List;
 
 import static top.newblock.citresewn.defaults.cit.types.TypeItem.CONTAINER;
 
@@ -31,11 +31,13 @@ public abstract class ItemModelManagerMixin {
 
     @Inject(method = "appendItemLayers", at = @At("HEAD"))
     private void citresewn$update(ItemStackRenderState renderState, ItemStack stack, ItemDisplayContext displayContext, Level world, ItemOwner heldItemContext, int seed, CallbackInfo ci) {
-        CITContext context = new CITContext(stack, world, heldItemContext == null ? null : heldItemContext.asLivingEntity());
-        if (TypeEnchantment.CONTAINER.active())
-            ((TypeEnchantment.CITEnchantmentRenderState) renderState).citresewn$setTypeEnchantments(TypeEnchantment.CONTAINER.getCITs(context));
-        else
-            ((TypeEnchantment.CITEnchantmentRenderState) renderState).citresewn$setTypeEnchantments(java.util.List.of());
+        TypeEnchantment.CITEnchantmentRenderState enchantmentState = (TypeEnchantment.CITEnchantmentRenderState) renderState;
+        if (TypeEnchantment.CONTAINER.active()) {
+            LivingEntity entity = heldItemContext == null ? null : heldItemContext.asLivingEntity();
+            enchantmentState.citresewn$setTypeEnchantments(TypeEnchantment.CONTAINER.getCITs(stack, world, entity));
+        } else if (!enchantmentState.citresewn$getTypeEnchantments().isEmpty()) {
+            enchantmentState.citresewn$setTypeEnchantments(List.of());
+        }
     }
 
     @ModifyExpressionValue(
@@ -43,7 +45,7 @@ public abstract class ItemModelManagerMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;get(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object;")
     )
     private Object citresewn$useCITItemModel(Object original, @Local(argsOnly = true) ItemStackRenderState renderState, @Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) Level world, @Local(argsOnly = true) ItemOwner heldItemContext) {
-        if (!citresewn$canFallthrough(renderState))
+        if (!CONTAINER.active() || !citresewn$canFallthrough(renderState))
             return original;
 
         return citresewn$getItemModelId(original, stack, world, heldItemContext);
@@ -66,17 +68,12 @@ public abstract class ItemModelManagerMixin {
     }
 
     private Object citresewn$getItemModelId(Object original, ItemStack stack, Level world, ItemOwner heldItemContext) {
-        if (!(original instanceof Identifier originalId) || !citresewn$canReplaceItemModel(originalId, stack))
+        if (!CONTAINER.active() || !(original instanceof Identifier originalId) || !CONTAINER.hasItem(stack.getItem()) || !citresewn$canReplaceItemModel(originalId, stack))
             return original;
 
-        CIT<TypeItem> cit = null;
-        if (CONTAINER.active()) {
-            CITContext context = new CITContext(stack, world, heldItemContext == null ? null : heldItemContext.asLivingEntity());
-            cit = CONTAINER.getCIT(context);
-        }
-
+        LivingEntity entity = heldItemContext == null ? null : heldItemContext.asLivingEntity();
+        CIT<TypeItem> cit = CONTAINER.getCIT(stack, world, entity);
         if (cit != null) {
-            LivingEntity entity = heldItemContext == null ? null : heldItemContext.asLivingEntity();
             Identifier generatedId = cit.type.getGeneratedItemModelId(stack, entity);
             if (generatedId != null)
                 return generatedId;
@@ -90,7 +87,7 @@ public abstract class ItemModelManagerMixin {
         if (!originalId.equals(stackModelId))
             return false;
 
-        Identifier defaultModelId = stack.getItem().getDefaultInstance().get(DataComponents.ITEM_MODEL);
+        Identifier defaultModelId = stack.getItem().components().get(DataComponents.ITEM_MODEL);
         return originalId.equals(defaultModelId);
     }
 

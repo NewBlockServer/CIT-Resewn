@@ -12,7 +12,6 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import top.newblock.citresewn.cit.CIT;
-import top.newblock.citresewn.cit.CITContext;
 import top.newblock.citresewn.defaults.cit.types.TypeArmor;
 
 import java.util.function.Function;
@@ -48,7 +47,7 @@ public class EquipmentRendererMixin {
         if (layerType != EquipmentClientInfo.LayerType.HUMANOID && layerType != EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS)
             return originalTexture;
 
-        CIT<TypeArmor> cit = CONTAINER.getCIT(new CITContext(stack, null, null));
+        CIT<TypeArmor> cit = CONTAINER.getCIT(stack);
         if (cit == null)
             return originalTexture;
 

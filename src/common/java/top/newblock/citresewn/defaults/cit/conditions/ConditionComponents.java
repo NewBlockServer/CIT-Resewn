@@ -3,10 +3,10 @@ package top.newblock.citresewn.defaults.cit.conditions;
 import top.newblock.citresewn.fletchingtable.api.Entrypoint;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.component.CustomData;
 import top.newblock.citresewn.CITResewn;
 import top.newblock.citresewn.api.CITConditionContainer;
 import top.newblock.citresewn.cit.CITCondition;
@@ -80,15 +80,21 @@ public class ConditionComponents extends CITCondition {
     @Override
     public boolean test(CITContext context) {
         Object stackComponent = context.stack.getComponents().get(this.componentType);
-        if (stackComponent != null) {
-            if (stackComponent instanceof Component text) {
-                if (this.fallbackNBTCheck.testString(null, text, context))
-                    return true;
-            }
+        if (stackComponent == null)
+            return false;
 
-            Tag fallbackComponentNBT = ((DataComponentType<Object>) this.componentType).codec().encodeStart(context.world.registryAccess().createSerializationContext(NbtOps.INSTANCE), stackComponent).getOrThrow();
-            return this.fallbackNBTCheck.testPath(fallbackComponentNBT, 0, context);
+        if (stackComponent instanceof Component text) {
+            if (this.fallbackNBTCheck.testString(null, text, context))
+                return true;
+            if (this.componentMetadata.isEmpty() && !this.fallbackNBTCheck.hasElementMatcher())
+                return false;
+        } else if (stackComponent instanceof CustomData customData && customData.isEmpty()) {
+            return false;
         }
-        return false;
+
+        Tag fallbackComponentNBT = context.getComponentNbt(this.componentType, stackComponent);
+        if (fallbackComponentNBT == null)
+            return false;
+        return this.fallbackNBTCheck.testPath(fallbackComponentNBT, 0, context);
     }
 }

@@ -7,10 +7,15 @@ import top.newblock.citresewn.defaults.cit.types.TypeEnchantment;
 
 @Mixin(ItemStack.class)
 public class ItemStackMixin implements TypeEnchantment.CITCacheEnchantment {
-    private final CITCache.MultiList<TypeEnchantment> citresewn$cacheTypeEnchantment = new CITCache.MultiList<>(TypeEnchantment.CONTAINER::getRealTimeCITs);
+    private CITCache.MultiList<TypeEnchantment> citresewn$cacheTypeEnchantment;
 
     @Override
     public CITCache.MultiList<TypeEnchantment> citresewn$getCacheTypeEnchantment() {
-        return this.citresewn$cacheTypeEnchantment;
+        CITCache.MultiList<TypeEnchantment> cache = this.citresewn$cacheTypeEnchantment;
+        if (cache == null) {
+            cache = new CITCache.MultiList<>(TypeEnchantment.REALTIME_SUPPLIER);
+            this.citresewn$cacheTypeEnchantment = cache;
+        }
+        return cache;
     }
 }

@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public class TypeElytra extends CITType {
     @Entrypoint(CITTypeContainer.ENTRYPOINT)
@@ -67,6 +68,10 @@ public class TypeElytra extends CITType {
             return ((CITCacheElytra) (Object) context.stack).citresewn$getCacheTypeElytra().get(context).get();
         }
 
+        public CIT<TypeElytra> getCIT(ItemStack stack) {
+            return ((CITCacheElytra) (Object) stack).citresewn$getCacheTypeElytra().get(stack, null, null).get();
+        }
+
         public CIT<TypeElytra> getRealTimeCIT(CITContext context) {
             for (CIT<TypeElytra> cit : loaded)
                 if (cit.test(context))
@@ -94,18 +99,27 @@ public class TypeElytra extends CITType {
             super(CONTAINER::getRealTimeCIT);
         }
 
-        @Override
-        public java.lang.ref.WeakReference<CIT<TypeElytra>> get(CITContext context) {
-            int damage = context.stack.isDamageableItem() ? context.stack.getDamageValue() : 0;
-            int maxDamage = context.stack.isDamageableItem() ? context.stack.getMaxDamage() : 0;
+        private void invalidateIfChanged(ItemStack stack) {
+            int damage = stack.isDamageableItem() ? stack.getDamageValue() : 0;
+            int maxDamage = stack.isDamageableItem() ? stack.getMaxDamage() : 0;
 
             if (damage != lastDamage || maxDamage != lastMaxDamage) {
                 this.cit = null;
                 this.lastDamage = damage;
                 this.lastMaxDamage = maxDamage;
             }
+        }
 
+        @Override
+        public java.lang.ref.WeakReference<CIT<TypeElytra>> get(CITContext context) {
+            invalidateIfChanged(context.stack);
             return super.get(context);
+        }
+
+        @Override
+        public java.lang.ref.WeakReference<CIT<TypeElytra>> get(ItemStack stack, Level world, LivingEntity entity) {
+            invalidateIfChanged(stack);
+            return super.get(stack, world, entity);
         }
     }
 
@@ -115,7 +129,7 @@ public class TypeElytra extends CITType {
 
     private static boolean isElytraItem(Item item) {
         try {
-            return item.getDefaultInstance().get(DataComponents.GLIDER) != null;
+            return item.components().get(DataComponents.GLIDER) != null;
         } catch (NullPointerException ignored) {
             // In 26.1 this can run during resource reload before item default components
             // are fully bound. This check is only used for warnings, so fall back to the

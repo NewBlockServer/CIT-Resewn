@@ -45,7 +45,15 @@ public class ItemRenderStateLayerMixin {
             return;
         }
 
-        boolean keepVanillaGlint = glint != ItemStackRenderState.FoilType.NONE && enchantments.stream().anyMatch(cit -> cit.type.useGlint);
+        boolean keepVanillaGlint = false;
+        if (glint != ItemStackRenderState.FoilType.NONE) {
+            for (int i = 0, n = enchantments.size(); i < n; i++) {
+                if (enchantments.get(i).type.useGlint) {
+                    keepVanillaGlint = true;
+                    break;
+                }
+            }
+        }
         original.call(commandQueue, matrices, displayContext, light, overlay, batchingIndex, tints, quads, keepVanillaGlint ? glint : ItemStackRenderState.FoilType.NONE);
 
         for (CIT<TypeEnchantment> enchantment : enchantments)

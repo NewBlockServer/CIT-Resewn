@@ -15,7 +15,6 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import top.newblock.citresewn.cit.CIT;
-import top.newblock.citresewn.cit.CITContext;
 import top.newblock.citresewn.defaults.cit.types.TypeEnchantment;
 
 import java.util.List;
@@ -62,13 +61,20 @@ public class EquipmentRendererMixin {
             return;
         }
 
-        List<CIT<TypeEnchantment>> enchantments = CONTAINER.getCITs(new CITContext(stack, null, null));
+        List<CIT<TypeEnchantment>> enchantments = CONTAINER.getCITs(stack);
         if (enchantments.isEmpty()) {
             original.call(queue, model, state, matrices, renderLayer, light, overlay, color, uvMapping, batchingIndex);
             return;
         }
 
-        if (enchantments.stream().anyMatch(cit -> cit.type.useGlint))
+        boolean keepVanillaGlint = false;
+        for (int i = 0, n = enchantments.size(); i < n; i++) {
+            if (enchantments.get(i).type.useGlint) {
+                keepVanillaGlint = true;
+                break;
+            }
+        }
+        if (keepVanillaGlint)
             original.call(queue, model, state, matrices, renderLayer, light, overlay, color, uvMapping, batchingIndex);
 
         for (CIT<TypeEnchantment> enchantment : enchantments)

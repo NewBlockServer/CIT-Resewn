@@ -12,6 +12,7 @@ import top.newblock.citresewn.cit.CITContext;
 import top.newblock.citresewn.cit.CITParsingException;
 import top.newblock.citresewn.cit.CITType;
 import top.newblock.citresewn.defaults.cit.conditions.ConditionItems;
+import top.newblock.citresewn.defaults.common.CITComponentVersion;
 import top.newblock.citresewn.pack.format.PropertyGroup;
 import top.newblock.citresewn.pack.format.PropertyKey;
 import top.newblock.citresewn.pack.format.PropertyValue;
@@ -36,6 +37,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -387,8 +389,20 @@ public class TypeItem extends CITType {
             loadedTyped.clear();
         }
 
+        public boolean hasItem(Item item) {
+            return loadedTyped.containsKey(item);
+        }
+
         public CIT<TypeItem> getCIT(CITContext context) {
+            if (!loadedTyped.containsKey(context.stack.getItem()))
+                return null;
             return ((CITCacheItem) (Object) context.stack).citresewn$getCacheTypeItem().get(context).get();
+        }
+
+        public CIT<TypeItem> getCIT(ItemStack stack, Level world, LivingEntity entity) {
+            if (!loadedTyped.containsKey(stack.getItem()))
+                return null;
+            return ((CITCacheItem) (Object) stack).citresewn$getCacheTypeItem().get(stack, world, entity).get();
         }
 
         public CIT<TypeItem> getRealTimeCIT(CITContext context) {
@@ -403,25 +417,38 @@ public class TypeItem extends CITType {
     }
 
     public static class ItemCITCache extends CITCache.Single<TypeItem> {
-        private int lastComponentHash = 0;
+        private int lastComponentVersion = Integer.MIN_VALUE;
         private Item lastItem = null;
 
         public ItemCITCache() {
             super(CONTAINER::getRealTimeCIT);
         }
 
-        @Override
-        public java.lang.ref.WeakReference<CIT<TypeItem>> get(CITContext context) {
-            Item item = context.stack.getItem();
-            int componentHash = context.stack.getComponents().hashCode();
+        private static int componentVersion(ItemStack stack) {
+            return stack.getComponents() instanceof CITComponentVersion versioned ? versioned.citresewn$getVersion() : 0;
+        }
 
-            if (item != lastItem || componentHash != lastComponentHash) {
+        private void invalidateIfChanged(ItemStack stack) {
+            Item item = stack.getItem();
+            int version = componentVersion(stack);
+
+            if (item != lastItem || version != lastComponentVersion) {
                 this.cit = null;
                 this.lastItem = item;
-                this.lastComponentHash = componentHash;
+                this.lastComponentVersion = version;
             }
+        }
 
+        @Override
+        public java.lang.ref.WeakReference<CIT<TypeItem>> get(CITContext context) {
+            invalidateIfChanged(context.stack);
             return super.get(context);
+        }
+
+        @Override
+        public java.lang.ref.WeakReference<CIT<TypeItem>> get(ItemStack stack, Level world, LivingEntity entity) {
+            invalidateIfChanged(stack);
+            return super.get(stack, world, entity);
         }
     }
 

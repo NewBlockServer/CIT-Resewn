@@ -11,9 +11,28 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 import java.lang.reflect.Field;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Mixin(SelectItemModel.class)
 public class SelectItemModelMixin {
+    private static final Pattern TOOL_MATERIAL_PREFIX =
+            Pattern.compile("^(?i)(Wooden|Stone|Iron|Golden|Gold|Diamond|Netherite|Copper)\\s+");
+
+    private static final ClassValue<Optional<Field>> CASES_FIELD = new ClassValue<>() {
+        @Override
+        protected Optional<Field> computeValue(Class<?> type) {
+            for (Field field : type.getDeclaredFields()) {
+                if (!Object2ObjectMap.class.isAssignableFrom(field.getType()))
+                    continue;
+                field.setAccessible(true);
+                return Optional.of(field);
+            }
+            return Optional.empty();
+        }
+    };
+
     @WrapOperation(
             method = "update",
             at = @At(
@@ -26,17 +45,18 @@ public class SelectItemModelMixin {
         if (!(value instanceof Component text))
             return model;
 
+        Object2ObjectMap<?, ?> cases = citresewn$getSelectorCases(selector);
+        if (cases != null && cases.containsKey(value))
+            return model;
+
         String name = text.getString();
         String stripped = stripToolMaterialPrefix(name);
-        if (stripped.equals(name))
+        if (stripped == null)
             return model;
 
         Component strippedText = Component.literal(stripped).withStyle(text.getStyle());
 
-        Object2ObjectMap<?, ?> cases = citresewn$getSelectorCases(selector);
         if (cases != null) {
-            if (cases.containsKey(value))
-                return model;
             if (cases.containsKey(strippedText))
                 return original.call(selector, strippedText, world);
             return model;
@@ -47,19 +67,28 @@ public class SelectItemModelMixin {
     }
 
     private static Object2ObjectMap<?, ?> citresewn$getSelectorCases(Object selector) {
-        for (Field field : selector.getClass().getDeclaredFields()) {
-            if (!Object2ObjectMap.class.isAssignableFrom(field.getType()))
-                continue;
-            try {
-                field.setAccessible(true);
-                return (Object2ObjectMap<?, ?>) field.get(selector);
-            } catch (IllegalAccessException ignored) {
-            }
+        Optional<Field> field = CASES_FIELD.get(selector.getClass());
+        if (field.isEmpty())
+            return null;
+        try {
+            return (Object2ObjectMap<?, ?>) field.get().get(selector);
+        } catch (IllegalAccessException ignored) {
+            return null;
         }
-        return null;
     }
 
     private static String stripToolMaterialPrefix(String name) {
-        return name.replaceFirst("^(?i)(Wooden|Stone|Iron|Golden|Gold|Diamond|Netherite|Copper)\\s+", "");
+        if (name.isEmpty())
+            return null;
+        char c = name.charAt(0);
+        if (c != 'W' && c != 'w' && c != 'S' && c != 's' && c != 'I' && c != 'i'
+                && c != 'G' && c != 'g' && c != 'D' && c != 'd' && c != 'N' && c != 'n'
+                && c != 'C' && c != 'c') {
+            return null;
+        }
+        Matcher matcher = TOOL_MATERIAL_PREFIX.matcher(name);
+        if (!matcher.find())
+            return null;
+        return name.substring(matcher.end());
     }
 }

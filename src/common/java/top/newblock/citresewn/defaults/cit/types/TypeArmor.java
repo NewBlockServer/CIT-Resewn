@@ -10,6 +10,7 @@ import top.newblock.citresewn.pack.format.PropertyValue;
 
 import java.util.*;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,6 +25,8 @@ import net.minecraft.world.item.equipment.Equippable;
 public class TypeArmor extends CITType {
     @Entrypoint(CITTypeContainer.ENTRYPOINT)
     public static final Container CONTAINER = new Container();
+
+    public static final Function<CITContext, CIT<TypeArmor>> REALTIME_SUPPLIER = CONTAINER::getRealTimeCIT;
 
     public final Map<String, Identifier> textures = new HashMap<>();
 
@@ -94,8 +97,20 @@ public class TypeArmor extends CITType {
             loadedTyped.clear();
         }
 
+        public boolean hasItem(Item item) {
+            return loadedTyped.containsKey(item);
+        }
+
         public CIT<TypeArmor> getCIT(CITContext context) {
+            if (!loadedTyped.containsKey(context.stack.getItem()))
+                return null;
             return ((CITCacheArmor) (Object) context.stack).citresewn$getCacheTypeArmor().get(context).get();
+        }
+
+        public CIT<TypeArmor> getCIT(ItemStack stack) {
+            if (!loadedTyped.containsKey(stack.getItem()))
+                return null;
+            return ((CITCacheArmor) (Object) stack).citresewn$getCacheTypeArmor().get(stack, null, null).get();
         }
 
         public CIT<TypeArmor> getRealTimeCIT(CITContext context) {
@@ -157,9 +172,9 @@ public class TypeArmor extends CITType {
 
     private static boolean isArmorItem(Item item) {
         try {
-            ItemStack stack = item.getDefaultInstance();
-            Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
-            if (equippable == null || equippable.assetId().isEmpty() || stack.get(DataComponents.GLIDER) != null)
+            var components = item.components();
+            Equippable equippable = components.get(DataComponents.EQUIPPABLE);
+            if (equippable == null || equippable.assetId().isEmpty() || components.get(DataComponents.GLIDER) != null)
                 return false;
 
             return switch (equippable.slot()) {

@@ -10,6 +10,9 @@ import net.minecraft.client.renderer.rendertype.TextureTransform;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Util;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import org.joml.Matrix4f;
 import top.newblock.citresewn.api.CITGlobalProperties;
 import top.newblock.citresewn.api.CITTypeContainer;
@@ -25,15 +28,19 @@ import top.newblock.citresewn.pack.format.PropertyGroup;
 import top.newblock.citresewn.pack.format.PropertyKey;
 import top.newblock.citresewn.pack.format.PropertyValue;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 public class TypeEnchantment extends CITType {
     @Entrypoint(CITGlobalProperties.ENTRYPOINT)
     @Entrypoint(CITTypeContainer.ENTRYPOINT)
     public static final Container CONTAINER = new Container();
+
+    public static final Function<CITContext, List<CIT<TypeEnchantment>>> REALTIME_SUPPLIER = CONTAINER::getRealTimeCITs;
 
     public Identifier texture;
     public int layer = 0;
@@ -223,14 +230,33 @@ public class TypeEnchantment extends CITType {
         }
 
         public List<CIT<TypeEnchantment>> getCITs(CITContext context) {
-            List<CIT<TypeEnchantment>> cits = new ArrayList<>();
-            for (var reference : ((CITCacheEnchantment) (Object) context.stack).citresewn$getCacheTypeEnchantment().get(context)) {
-                CIT<TypeEnchantment> cit = reference.get();
+            return resolveRefs(((CITCacheEnchantment) (Object) context.stack).citresewn$getCacheTypeEnchantment().get(context));
+        }
+
+        public List<CIT<TypeEnchantment>> getCITs(ItemStack stack, Level world, LivingEntity entity) {
+            return resolveRefs(((CITCacheEnchantment) (Object) stack).citresewn$getCacheTypeEnchantment().get(stack, world, entity));
+        }
+
+        public List<CIT<TypeEnchantment>> getCITs(ItemStack stack) {
+            return resolveRefs(((CITCacheEnchantment) (Object) stack).citresewn$getCacheTypeEnchantment().get(stack, null, null));
+        }
+
+        private static List<CIT<TypeEnchantment>> resolveRefs(List<WeakReference<CIT<TypeEnchantment>>> refs) {
+            int size = refs.size();
+            if (size == 0)
+                return List.of();
+            if (size == 1) {
+                CIT<TypeEnchantment> only = refs.get(0).get();
+                return only == null ? List.of() : List.of(only);
+            }
+
+            List<CIT<TypeEnchantment>> cits = new ArrayList<>(size);
+            for (int i = 0; i < size; i++) {
+                CIT<TypeEnchantment> cit = refs.get(i).get();
                 if (cit != null)
                     cits.add(cit);
             }
-
-            return cits;
+            return cits.isEmpty() ? List.of() : cits;
         }
 
         public List<CIT<TypeEnchantment>> getRealTimeCITs(CITContext context) {

@@ -1,14 +1,19 @@
 package top.newblock.citresewn.cit;
 
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
@@ -38,10 +43,40 @@ public class CITContext {
      */
     private Map<Identifier, Integer> enchantments = null;
 
+    /**
+     * Lazy per-context cache of serialized component NBT tags to avoid re-encoding the same
+     * component across multiple CIT rules tested for the same stack.
+     */
+    private Map<DataComponentType<?>, Tag> componentNbtCache = null;
+
     public CITContext(ItemStack stack, Level world, LivingEntity entity) {
         this.stack = stack;
         this.world = world == null ? Minecraft.getInstance().level : world;
         this.entity = entity;
+    }
+
+    @SuppressWarnings("unchecked")
+    public Tag getComponentNbt(DataComponentType<?> componentType, Object componentValue) {
+        if (this.componentNbtCache != null && this.componentNbtCache.containsKey(componentType)) {
+            return this.componentNbtCache.get(componentType);
+        }
+
+        Tag tag;
+        if (componentValue instanceof CustomData customData) {
+            tag = customData.copyTag();
+        } else if (this.world != null) {
+            tag = ((DataComponentType<Object>) componentType).codec()
+                    .encodeStart(this.world.registryAccess().createSerializationContext(NbtOps.INSTANCE), componentValue)
+                    .getOrThrow();
+        } else {
+            tag = null;
+        }
+
+        if (this.componentNbtCache == null) {
+            this.componentNbtCache = new IdentityHashMap<>(4);
+        }
+        this.componentNbtCache.put(componentType, tag);
+        return tag;
     }
 
     /**

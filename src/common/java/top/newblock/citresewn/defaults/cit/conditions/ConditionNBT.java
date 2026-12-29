@@ -32,6 +32,10 @@ public class ConditionNBT extends CITCondition {
     protected ShortTag matchShort = null;
     protected Tag matchElement = null;
 
+    public boolean hasElementMatcher() {
+        return this.matchElement != null;
+    }
+
     @Override
     public void load(PropertyKey key, PropertyValue value, PropertyGroup properties) throws CITParsingException {
         if (value.keyMetadata() == null || value.keyMetadata().isEmpty())

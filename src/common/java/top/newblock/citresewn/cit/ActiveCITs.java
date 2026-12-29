@@ -28,6 +28,16 @@ public class ActiveCITs { private ActiveCITs() {}
 	 */
     private static ActiveCITs active = null;
 
+    /**
+     * Monotonically increasing counter bumped on every reload/unload so per-stack caches
+     * invalidate immediately without holding stale references across resource reloads.
+     */
+    private static volatile int reloadGeneration = 0;
+
+    public static int getReloadGeneration() {
+        return reloadGeneration;
+    }
+
 	/**
 	 * @see #isActive()
 	 * @return the current active CITs manager or null if none are loaded
@@ -77,6 +87,8 @@ public class ActiveCITs { private ActiveCITs() {}
 
             active = null;
         }
+
+        reloadGeneration++;
 
         if (!CITResewnConfig.INSTANCE.enabled) {
             profiler.pop();

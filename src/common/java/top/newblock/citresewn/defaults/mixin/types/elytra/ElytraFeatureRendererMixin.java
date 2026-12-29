@@ -5,7 +5,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import top.newblock.citresewn.cit.CIT;
-import top.newblock.citresewn.cit.CITContext;
 import top.newblock.citresewn.defaults.cit.types.TypeElytra;
 
 import static top.newblock.citresewn.defaults.cit.types.TypeElytra.CONTAINER;
@@ -27,7 +26,7 @@ public class ElytraFeatureRendererMixin {
         if (equippedStack == null || equippedStack.get(DataComponents.GLIDER) == null)
             return;
 
-        CIT<TypeElytra> cit = CONTAINER.getCIT(new CITContext(equippedStack, null, null));
+        CIT<TypeElytra> cit = CONTAINER.getCIT(equippedStack);
         if (cit != null)
             cir.setReturnValue(cit.type.texture);
     }

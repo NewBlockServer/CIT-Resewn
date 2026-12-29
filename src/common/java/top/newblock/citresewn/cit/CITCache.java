@@ -6,7 +6,9 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /**
  * Runtime cache for a CIT type to be stored in type implementation specific locations. (usually ducked onto {@link ItemStack}s)
@@ -20,9 +22,24 @@ public abstract class CITCache<T extends CITType> {
     private static byte offset = 0;
 
     /**
+     * Shared empty reference returned when no CIT matches, avoiding per-miss WeakReference allocations.
+     */
+    private static final WeakReference<?> EMPTY_REF = new WeakReference<>(null);
+
+    @SuppressWarnings("unchecked")
+    protected static <T extends CITType> WeakReference<CIT<T>> emptyRef() {
+        return (WeakReference<CIT<T>>) EMPTY_REF;
+    }
+
+    /**
      * The last time in epoch milliseconds that this cache invalidated its stored CIT.
      */
     public long lastCachedStamp = 0;
+
+    /**
+     * The {@link ActiveCITs#getReloadGeneration()} captured when this entry was computed.
+     */
+    protected int cachedGeneration = -1;
 
     /**
      * Common implementation of a single CIT per holder({@link ItemStack}) caching.
@@ -50,14 +67,39 @@ public abstract class CITCache<T extends CITType> {
          * @return reference to the CIT or reference to null if no CIT applied
          */
         public WeakReference<CIT<T>> get(CITContext context) {
-            if (this.cit == null)
-                this.lastCachedStamp = System.currentTimeMillis() + CITResewnConfig.INSTANCE.cache_ms + (offset += 4);
+            long now = System.currentTimeMillis();
+            int cacheMs = CITResewnConfig.INSTANCE.cache_ms;
+            int gen = ActiveCITs.getReloadGeneration();
 
-            if (this.cit == null || System.currentTimeMillis() - this.lastCachedStamp >= CITResewnConfig.INSTANCE.cache_ms) {
-                this.cit = new WeakReference<>(this.realtime.apply(context));
-                this.lastCachedStamp = System.currentTimeMillis();
+            if (this.cit == null) {
+                this.lastCachedStamp = now + cacheMs + (offset += 4);
+            } else if (this.cachedGeneration == gen && cacheMs > 0 && now - this.lastCachedStamp < cacheMs) {
+                return this.cit;
             }
 
+            CIT<T> result = this.realtime.apply(context);
+            this.cit = result == null ? emptyRef() : new WeakReference<>(result);
+            this.cachedGeneration = gen;
+            this.lastCachedStamp = now;
+            return this.cit;
+        }
+
+        /**
+         * Zero-allocation fast path: avoids constructing {@link CITContext} on cache hits.
+         */
+        public WeakReference<CIT<T>> get(ItemStack stack, Level world, LivingEntity entity) {
+            long now = System.currentTimeMillis();
+            int cacheMs = CITResewnConfig.INSTANCE.cache_ms;
+            int gen = ActiveCITs.getReloadGeneration();
+
+            if (this.cit != null && this.cachedGeneration == gen && cacheMs > 0 && now - this.lastCachedStamp < cacheMs) {
+                return this.cit;
+            }
+
+            CIT<T> result = this.realtime.apply(new CITContext(stack, world, entity));
+            this.cit = result == null ? emptyRef() : new WeakReference<>(result);
+            this.cachedGeneration = gen;
+            this.lastCachedStamp = now;
             return this.cit;
         }
     }
@@ -88,17 +130,54 @@ public abstract class CITCache<T extends CITType> {
          * @return list of references to CITs or empty list no CIT applied
          */
         public List<WeakReference<CIT<T>>> get(CITContext context) {
-            if (this.cit == null)
-                this.lastCachedStamp = System.currentTimeMillis() + CITResewnConfig.INSTANCE.cache_ms + (offset += 4);
+            long now = System.currentTimeMillis();
+            int cacheMs = CITResewnConfig.INSTANCE.cache_ms;
+            int gen = ActiveCITs.getReloadGeneration();
 
-            if (this.cit == null || System.currentTimeMillis() - this.lastCachedStamp >= CITResewnConfig.INSTANCE.cache_ms) {
-                this.cit = new ArrayList<>();
-                for (CIT<T> realtimeCIT : this.realtime.apply(context))
-                    this.cit.add(new WeakReference<>(realtimeCIT));
-                this.lastCachedStamp = System.currentTimeMillis();
+            if (this.cit == null) {
+                this.lastCachedStamp = now + cacheMs + (offset += 4);
+            } else if (this.cachedGeneration == gen && cacheMs > 0 && now - this.lastCachedStamp < cacheMs) {
+                return this.cit;
             }
 
-            return cit;
+            List<CIT<T>> matched = this.realtime.apply(context);
+            if (matched.isEmpty()) {
+                this.cit = List.of();
+            } else {
+                List<WeakReference<CIT<T>>> refs = new ArrayList<>(matched.size());
+                for (CIT<T> realtimeCIT : matched)
+                    refs.add(new WeakReference<>(realtimeCIT));
+                this.cit = refs;
+            }
+            this.cachedGeneration = gen;
+            this.lastCachedStamp = now;
+            return this.cit;
+        }
+
+        /**
+         * Zero-allocation fast path: avoids constructing {@link CITContext} on cache hits.
+         */
+        public List<WeakReference<CIT<T>>> get(ItemStack stack, Level world, LivingEntity entity) {
+            long now = System.currentTimeMillis();
+            int cacheMs = CITResewnConfig.INSTANCE.cache_ms;
+            int gen = ActiveCITs.getReloadGeneration();
+
+            if (this.cit != null && this.cachedGeneration == gen && cacheMs > 0 && now - this.lastCachedStamp < cacheMs) {
+                return this.cit;
+            }
+
+            List<CIT<T>> matched = this.realtime.apply(new CITContext(stack, world, entity));
+            if (matched.isEmpty()) {
+                this.cit = List.of();
+            } else {
+                List<WeakReference<CIT<T>>> refs = new ArrayList<>(matched.size());
+                for (CIT<T> realtimeCIT : matched)
+                    refs.add(new WeakReference<>(realtimeCIT));
+                this.cit = refs;
+            }
+            this.cachedGeneration = gen;
+            this.lastCachedStamp = now;
+            return this.cit;
         }
     }
 }
