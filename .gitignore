@@ -1,3 +1,9 @@
 /.gradle
 /.idea
 /build
+/neoforge/.gradle
+/neoforge/build
+/neoforge/run
+/neoforge-run-console.log
+/run
+/fabric-run-console.log

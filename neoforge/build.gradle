@@ -1,0 +1,61 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+version = "${property('mod.version')}+${property('minecraft_version')}"
+group = 'top.newblock.citresewn'
+
+base {
+    archivesName = "${property('mod.jarname')}-neoforge"
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+sourceSets {
+    main {
+        java.srcDirs = [rootProject.file('src/common/java'), rootProject.file('src/neoforge/java')]
+        resources.srcDirs = [rootProject.file('src/common/resources'), rootProject.file('src/neoforge/resources')]
+    }
+}
+
+repositories {
+    maven { url 'https://maven.shedaniel.me/' }
+}
+
+neoForge {
+    version = property('deps.neoforge')
+
+    runs {
+        client {
+            client()
+        }
+    }
+
+    mods {
+        citresewn {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    compileOnly "me.shedaniel.cloth:cloth-config-neoforge:${property('deps.cloth-config-neoforge')}"
+}
+
+processResources {
+    inputs.property 'mod_version', version
+    inputs.property 'mod_target_mc_nf', project.property('mod.target-mc-nf')
+
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand 'mod_version': version, 'mod_target_mc_nf': project.property('mod.target-mc-nf')
+    }
+}
+
+jar {
+    from rootProject.file('LICENSE')
+}
